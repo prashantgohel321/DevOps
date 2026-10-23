@@ -1,347 +1,333 @@
-# DevOps Day 01 — Creating a Linux User with a Non‑Interactive Shell
+# devops day 01 - creating a linux user with a non-interactive shell
 
 <br>
 <br>
 
-- [DevOps Day 01 — Creating a Linux User with a Non‑Interactive Shell](#devops-day-01--creating-a-linux-user-with-a-noninteractive-shell)
-  - [Real Scenario](#real-scenario)
-- [Understanding the Requirement](#understanding-the-requirement)
-- [How Linux Login Works Internally](#how-linux-login-works-internally)
-- [Creating the User](#creating-the-user)
-- [Verifying the User Creation](#verifying-the-user-creation)
-- [Important System Files Involved](#important-system-files-involved)
-- [Why DevOps Teams Use Non‑Interactive Users](#why-devops-teams-use-noninteractive-users)
-- [Related Commands Worth Exploring](#related-commands-worth-exploring)
-- [Alternative Method: /bin/false](#alternative-method-binfalse)
-- [Practical Outcome](#practical-outcome)
+- [devops day 01 - creating a linux user with a non-interactive shell](#devops-day-01---creating-a-linux-user-with-a-non-interactive-shell)
+  - [1.1 real scenario](#11-real-scenario)
+  - [1.2 understanding the requirement](#12-understanding-the-requirement)
+  - [1.3 how linux login works internally](#13-how-linux-login-works-internally)
+    - [1.3.1 understanding an interactive shell](#131-understanding-an-interactive-shell)
+    - [1.3.2 what happens when we change the login shell?](#132-what-happens-when-we-change-the-login-shell)
+  - [1.4 creating the user](#14-creating-the-user)
+    - [1.4.1 understanding the command](#141-understanding-the-command)
+    - [1.4.2 how does `/sbin/nologin` work?](#142-how-does-sbinnologin-work)
+  - [1.5 verifying the user creation](#15-verifying-the-user-creation)
+    - [1.5.1 check the user entry](#151-check-the-user-entry)
+    - [1.5.2 understand the output](#152-understand-the-output)
+    - [1.5.3 verify using `getent`](#153-verify-using-getent)
+  - [1.6 important system files involved](#16-important-system-files-involved)
+    - [1.6.1 `/etc/passwd`](#161-etcpasswd)
+    - [1.6.2 `/etc/shadow`](#162-etcshadow)
+    - [1.6.3 `/etc/group`](#163-etcgroup)
+  - [1.7 why devops teams use non-interactive users](#17-why-devops-teams-use-non-interactive-users)
+    - [1.7.1 what does a backup agent need?](#171-what-does-a-backup-agent-need)
+  - [1.8 related commands worth exploring](#18-related-commands-worth-exploring)
+    - [1.8.1 view user information](#181-view-user-information)
+    - [1.8.2 find users configured with non-interactive shells](#182-find-users-configured-with-non-interactive-shells)
+    - [1.8.3 create a system service account without a home directory](#183-create-a-system-service-account-without-a-home-directory)
+  - [1.9 alternative method: `/bin/false`](#19-alternative-method-binfalse)
+    - [1.9.1 example command](#191-example-command)
+    - [1.9.2 difference between `nologin` and `false`](#192-difference-between-nologin-and-false)
+  - [1.10 practical outcome](#110-practical-outcome)
 
 <br>
 <br>
 
-## Real Scenario
+## 1.1 real scenario
 
-- In production Linux environments, many programs run continuously in the background. These programs include monitoring agents, backup services, CI/CD runners, container runtimes, and log collectors. Even though these programs are automated, the Linux operating system still requires them to run under a **user identity**.
+in production linux environments, many programs run in the background automatically, such as monitoring agents, backup services, ci/cd runners, container runtimes, and log collectors. these programs need a linux user identity to run.
 
-- Linux does not allow processes to exist without an owner. Every running process must belong to a specific **UID (User Identifier)** so the kernel can enforce permissions such as which files the process can read, modify, or execute.
+every running process has a user identity called a **`uid`** (user id). linux uses this identity to decide which files and resources the process can access.
 
-- Because of this design, administrators usually create **dedicated service accounts** for these automated tools.
+instead of running every service under a normal user account, administrators create dedicated service accounts with limited permissions. this improves security and prevents unnecessary interactive access.
 
-- These accounts are intentionally restricted so that humans cannot log in interactively. The goal is to allow the process to run while reducing the risk of unauthorized access.
-
-- The task in this exercise is to create a user named `james` for a backup agent, while preventing interactive shell access.
-
----
+in this practical, we will create a user named **`james`** for a backup agent and prevent it from accessing a normal interactive shell.
 
 <br>
-<br>
 
-# Understanding the Requirement
 
-**The operations team required the following configuration:**
 
-* A Linux user named **james** must exist on the server.
-* The account will be used by a **backup agent service**.
-* Humans must **not be able to log in as this user**.
 
-At first glance this may appear unusual. Normally creating a user means allowing someone to log in. However, in DevOps environments many users exist only so that services can run safely.
+## 1.2 understanding the requirement
 
-Instead of allowing interactive access, the user will be assigned a **non‑interactive login shell**.
+the operations team wants us to create a linux user named **`james`** to run a backup agent.
 
----
+the requirement is simple: the backup service should be able to use this account, but humans should not be able to log in and use it like a normal user.
+
+normally, a linux user might have a shell such as **`/bin/bash`**, which allows them to run commands. but service accounts usually don't need this access.
+
+to achieve this, we will assign **`james`** a non-interactive shell instead of a normal shell.
 
 <br>
-<br>
 
-# How Linux Login Works Internally
 
-To understand why a non‑interactive shell works, it helps to look at the login flow.
 
-**When a user attempts to log in to Linux, the operating system performs several internal steps:**
 
-1. The login service (such as SSH or a console login) authenticates the user credentials.
-2. The system checks the user's entry inside the **`/etc/passwd`** database.
-3. The final field of that entry tells Linux which program should start after authentication.
 
-<br>
-<br>
+## 1.3 how linux login works internally
 
-**For most human users, that program is a shell such as:**
+before creating the user, let's understand what happens when someone logs in to a linux server.
+
+1. the login service, such as ssh, checks the user's credentials.
+2. linux looks up the user's account information, usually through **`/etc/passwd`** or another configured account database.
+3. linux checks the user's assigned login shell to determine which program to start for the login session.
+
+### 1.3.1 understanding an interactive shell
+
+for a normal user, the shell is usually **`/bin/bash`**.
 
 ```bash
 /bin/bash
 ```
 
-**When bash starts, it prints a prompt like:**
+when bash starts, the user gets a command prompt like this:
 
 ```bash
 [user@server ~]$
 ```
 
-This is called an **interactive shell** because it waits for commands typed by the user.
+this is called an interactive shell because the user can type commands and interact with the system.
 
-However, if the login shell is replaced with a different program, Linux will run that program instead of bash.
+### 1.3.2 what happens when we change the login shell?
 
-This mechanism is exactly what we use to disable interactive access.
+- linux starts the program assigned as the login shell rather than automatically providing a normal command prompt.
 
----
+- we can use this behavior to prevent service accounts like **`james`** from getting interactive shell access.
 
 <br>
-<br>
 
-# Creating the User
 
-The user is created using the following command:
+
+
+
+## 1.4 creating the user
+
+we can create the user **`james`** with a non-interactive shell using this command:
 
 ```bash
 sudo useradd james -s /sbin/nologin
 ```
 
-This single command performs multiple system operations.
+### 1.4.1 understanding the command
 
----
+**`sudo`** - run with elevated privileges: **`sudo`** allows us to run a command with the required administrative privileges. creating a user requires these privileges because linux needs to update system account files.
 
-<br>
-<br>
+**`useradd`** - create a new user: **`useradd`** creates a new linux user account. it assigns a uid, configures the primary group according to system settings, and adds the account information to the relevant system files. whether a home directory is created depends on the command options and system configuration.
 
-- **`sudo`**: The command begins with `sudo`.
-  - `sudo` allows a normal user to execute commands with **root privileges**.
+**`james`** - username: this is the name of the user account we want to create. internally, linux identifies users using a numeric uid rather than just their usernames.
 
-**User management commands modify critical system files such as:**
+for example:
 
 ```bash
-/etc/passwd
-/etc/shadow
-/etc/group
+james -> uid 1002
 ```
 
-Because these files control system authentication and identity, only the root user can modify them.
+the actual uid may be different on your server. linux uses this numeric id to associate files and processes with the account.
 
----
+**`-s /sbin/nologin`** - set the login shell: the `-s` option specifies which program should be used as the user's login shell. here, we assign **`/sbin/nologin`** instead of a normal shell such as **`/bin/bash`**.
 
-<br>
-<br>
+### 1.4.2 how does `/sbin/nologin` work?
 
-- **`useradd`**: `useradd` is a standard Linux utility responsible for creating new user accounts.
+**`nologin`** is a program that displays a message and exits when someone tries to start an interactive login session using this account.
 
-  - **When executed, it performs several internal actions:**
-    1. Allocates a new **UID** from the system UID range.
-    2. Creates a matching **primary group**.
-    3. Adds a user entry to `/etc/passwd`.
-    4. Updates `/etc/shadow` for password storage.
-    5. Optionally creates a home directory.
-    6. Assigns the login shell.
+when someone tries to log in as **`james`**:
 
-These operations register the user with the operating system.
+- the login attempt may pass the initial authentication checks, depending on the account and authentication configuration.
+- instead of getting a normal bash prompt, the `nologin` program runs.
+- it displays a message and terminates the session.
 
----
+as a result, the user cannot use a normal interactive shell to execute commands.
+
+the main idea is that we have created a user for the backup agent without giving it normal shell access. however, `nologin` does not automatically block every possible way of accessing the account or prevent authorized services from running under it.
 
 <br>
-<br>
 
-- **Username: `james`**:The argument `james` becomes the **login name** of the account.
-  - Internally Linux does not rely on usernames. Instead it maps the username to a numeric **UID**.
 
-**Example:**
 
-```bash
-james → UID 1002
-```
 
-Files created by the user will actually be owned by UID 1002, even though the system displays the username.
+## 1.5 verifying the user creation
 
----
+after creating the user, we should verify that the account exists and has the correct shell.
 
-<br>
-<br>
+### 1.5.1 check the user entry
 
-- **`-s` Option (Login Shell)**: The `-s` option specifies the **login shell** for the account.
-  - **Instead of assigning `/bin/bash`, the command sets the shell to:**
-
-```bash
-/sbin/nologin
-```
-
-  - The program `nologin` is a small binary that immediately terminates the session.
-  - When someone attempts to log in as this user, the system executes `nologin` instead of bash. The program prints a message and exits.
-
-**As a result:**
-
-* Authentication may succeed
-* No shell prompt appears
-* The session ends immediately
-
-This effectively disables interactive login.
-
----
-
-<br>
-<br>
-
-# Verifying the User Creation
-
-After creating the user, administrators usually verify the configuration.
-
-The simplest method is to inspect the system user database.
+run:
 
 ```bash
 grep james /etc/passwd
 ```
 
-Example output:
+example output:
 
 ```bash
 james:x:1002:1002::/home/james:/sbin/nologin
 ```
 
-This output reveals how Linux internally stores account information.
+the **`/etc/passwd`** file contains user entries separated by colons (`:`).
 
-The `/etc/passwd` file stores user entries using colon-separated fields.
+### 1.5.2 understand the output
 
-**Structure:**
-
-```bash
-username : password_placeholder : UID : GID : comment : home_directory : shell
-```
-
-**Breaking down the example:**
+the general structure is:
 
 ```bash
-james          # The Username
-x              # Indicates the encrypted password is stored in /etc/shadow.
-1002           # User ID assigned by the system.
-1002           # Primary group ID.
-/home/james    # Home directory
-/sbin/nologin  # Assigned login shell.
+username:password_placeholder:uid:gid:comment:home_directory:shell
 ```
 
-Seeing `nologin` confirms that interactive login is disabled.
+let's break down the example:
 
----
+```bash
+james           # username
+x               # password information is stored in /etc/shadow
+1002            # user id (uid)
+1002            # primary group id (gid)
+                # comment field is empty
+/home/james     # home directory
+/sbin/nologin   # assigned login shell
+```
 
-<br>
-<br>
+the important part is `/sbin/nologin`. it confirms that the account is configured to prevent normal interactive shell access.
 
-# Important System Files Involved
+### 1.5.3 verify using `getent`
 
-- **`/etc/passwd`**: 
-  - Contains the list of user accounts and their attributes.
-  - Despite its name, this file does not contain passwords anymore.
-
----
-
-<br>
-<br>
-
-- **`/etc/shadow`**
-  - Stores encrypted password hashes and password expiration policies.
-  - Only root can read this file.
-
----
-
-<br>
-<br>
-
-- **`/etc/group`**
-  - Defines system groups and which users belong to them.
-  - Groups allow multiple users to share file permissions.
-
----
-
-<br>
-<br>
-
-# Why DevOps Teams Use Non‑Interactive Users
-
-This approach implements a core security concept called the **Principle of Least Privilege**.
-
-**The idea is simple:**
-
-A system component should only have the permissions required to perform its job.
-
-**A backup agent needs:**
-
-* access to read files
-* ability to write backup archives
-* ability to run scheduled tasks
-
-**It does **not** need:**
-
-* a command prompt
-* interactive login
-* human access
-
-By disabling the shell, administrators reduce the attack surface of the server.
-
----
-
-<br>
-<br>
-
-# Related Commands Worth Exploring
-
-**View the user entry using the system account database:**
+we can also check the account using:
 
 ```bash
 getent passwd james
-
-# getent is a command that queries the system's account databases, including /etc/passwd. It provides a consistent way to retrieve user information regardless of the underlying storage mechanism (local files, LDAP, etc.).
-
-# passwd is the database of user accounts, and getent looks up the entry for james, showing the same information as grep but in a more standardized format.
 ```
 
-**List all users with non‑interactive shells:**
+`getent` looks up the user through the system's configured account databases, which may include local files, ldap, or other sources.
+
+<br>
+
+
+
+
+## 1.6 important system files involved
+
+### 1.6.1 `/etc/passwd`
+
+- stores user account information, such as username, uid, gid, home directory, and login shell.
+- despite its name, it does not normally store users' password hashes.
+
+### 1.6.2 `/etc/shadow`
+
+- stores password hashes and password-related information, such as password expiration settings.
+- access is restricted because this file contains sensitive account information.
+
+### 1.6.3 `/etc/group`
+
+- stores information about linux groups and their members.
+- groups help administrators manage permissions for multiple users together.
+
+<br>
+
+
+
+
+## 1.7 why devops teams use non-interactive users
+
+- this follows an important security principle called the principle of least privilege.
+- the idea is simple: a service or user should have only the permissions required to do its job.
+
+### 1.7.1 what does a backup agent need?
+
+a backup agent may need:
+
+- permission to read the files it needs to back up.
+- permission to write backup archives to the required location.
+- permission to run as a background service or scheduled task.
+
+it usually does not need:
+
+- a normal command prompt.
+- interactive login access.
+- unnecessary permissions or human access.
+
+by using a dedicated service account with a non-interactive shell, administrators reduce unnecessary access and improve server security.
+
+remember that setting a non-interactive shell is only one security measure. file permissions, group membership, service permissions, and other access controls must also be configured correctly.
+
+<br>
+
+
+
+
+## 1.8 related commands worth exploring
+
+### 1.8.1 view user information
+
+```bash
+getent passwd james
+```
+
+`getent` queries the system's configured account databases and displays the matching user entry. it is more flexible than checking `/etc/passwd` directly because user information may come from sources such as ldap.
+
+### 1.8.2 find users configured with non-interactive shells
 
 ```bash
 grep -E 'nologin|false' /etc/passwd
-
-# -E enables extended regular expressions, allowing us to search for multiple patterns (nologin or false) in the shell field of the passwd file. This command helps identify all accounts that are configured to prevent interactive logins.
 ```
 
-**Create a system service account without a home directory:**
+- `grep` searches for matching text in a file.
+- `-E` enables extended regular expressions.
+- `nologin|false` matches entries containing either `nologin` or `false`.
+
+this is a quick way to find accounts that may be configured without a normal shell. however, it searches the entire line, so it may also match text outside the shell field.
+
+### 1.8.3 create a system service account without a home directory
 
 ```bash
 sudo useradd -r -s /sbin/nologin backup_agent
-
-# here -r is used to create a system account, which is typically reserved for services and does not have a home directory. This is another common pattern for service accounts that only need to run processes without human interaction.
 ```
 
-`-r` creates a **system account** typically used by services.
+here:
 
----
+- `-r` creates a system account, typically used for services.
+- `-s /sbin/nologin` assigns a non-interactive shell.
+- `backup_agent` is the username.
+
+system accounts are commonly used for background services. with this command, a home directory is not normally created unless additional options or system configuration specify otherwise.
 
 <br>
-<br>
 
-# Alternative Method: /bin/false
 
-**Another common non‑interactive shell is:**
+
+
+## 1.9 alternative method: `/bin/false`
+
+another option for preventing normal shell access is `/bin/false`.
+
+### 1.9.1 example command
 
 ```bash
-/bin/false
-
-# Example:
 sudo useradd testuser -s /bin/false
-
 ```
 
-**Difference between the two:**
+### 1.9.2 difference between `nologin` and `false`
 
-| Shell   | Behavior                                      |
-| ------- | --------------------------------------------- |
-| nologin | Prints a message explaining login is disabled |
-| false   | Immediately exits silently                    |
+| shell           | behavior                                                                       |
+| --------------- | ------------------------------------------------------------------------------ |
+| `/sbin/nologin` | displays a message explaining that login is unavailable, then exits.           |
+| `/bin/false`    | exits immediately with a failure status, usually without displaying a message. |
 
----
+for service accounts, `/sbin/nologin` is often preferred because it makes the reason for the failed login clearer.
 
 <br>
-<br>
 
-# Practical Outcome
 
-After running the command:
 
-* The user `james` exists in the system
-* The backup service can run under this identity
-* Interactive login is prevented
+## 1.10 practical outcome
 
-This configuration pattern is widely used across production servers for running automation tools securely.
+after running the command:
+
+```bash
+sudo useradd james -s /sbin/nologin
+```
+
+- the `james` user account is created, provided the command completes successfully.
+- the account is configured with `/sbin/nologin` as its login shell.
+- the backup service can run under this identity if the required permissions and service configuration are in place.
+- normal interactive shell access is prevented.
+
+this is a common practice in production linux environments where background services need their own identities but do not need normal human login access.

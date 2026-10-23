@@ -1,349 +1,185 @@
-# DevOps Day 02 — Creating a Temporary Linux User with an Expiry Date
+# devops day 02 — creating a temporary linux user with an expiry date
+
+- [devops day 02 — creating a temporary linux user with an expiry date](#devops-day-02--creating-a-temporary-linux-user-with-an-expiry-date)
+  - [2.1 real scenario](#21-real-scenario)
+  - [2.2 understanding the requirement](#22-understanding-the-requirement)
+  - [2.3 creating the temporary user](#23-creating-the-temporary-user)
+  - [2.4 verifying the account expiry](#24-verifying-the-account-expiry)
+  - [2.5 how linux implements account expiry internally](#25-how-linux-implements-account-expiry-internally)
+  - [2.6 account expiry vs password expiry](#26-account-expiry-vs-password-expiry)
+  - [2.7 additional commands to explore](#27-additional-commands-to-explore)
+  - [2.8 why devops teams use expiring accounts](#28-why-devops-teams-use-expiring-accounts)
+
+
+## 2.1 real scenario
+
+in production linux environments, not every user needs permanent access. organizations often provide temporary access to developers, contractors, or support engineers for a specific task.
+
+for example, a developer may need server access for one week to troubleshoot an issue. if the account remains active after the work is completed, it becomes a potential security risk.
+
+to prevent this, linux allows administrators to set an account expiry date. once the account expires, normal login access is denied automatically.
+
+in this practical, we will create a user named `anita` on app server 3 and set an expiry date.
 
 <br>
-<br>
-
-- [DevOps Day 02 — Creating a Temporary Linux User with an Expiry Date](#devops-day-02--creating-a-temporary-linux-user-with-an-expiry-date)
-  - [Real Scenario](#real-scenario)
-- [Understanding the Requirement](#understanding-the-requirement)
-- [Creating the Temporary User](#creating-the-temporary-user)
-- [Verifying the Account Expiry](#verifying-the-account-expiry)
-- [How Linux Implements Account Expiry Internally](#how-linux-implements-account-expiry-internally)
-- [Difference Between Account Expiry and Password Expiry](#difference-between-account-expiry-and-password-expiry)
-- [Why DevOps Teams Use Expiring Accounts](#why-devops-teams-use-expiring-accounts)
-- [Additional Commands to Explore](#additional-commands-to-explore)
-- [Practical Outcome](#practical-outcome)
-
-<br>
-<br>
-
-## Real Scenario
-
-- In real production environments, not every user account should remain active forever. Many organizations frequently provide **temporary access** to contractors, developers, auditors, or external support engineers who only need access for a short time.
-
-- For example, a developer might require server access for a week to debug an issue, or a consultant may need access during a migration project. If these accounts remain active after the work is finished, they become what security teams call **orphaned accounts** or **ghost accounts**.
-
-- These forgotten accounts create serious security risks because they still provide a valid entry point into the system.
-
-- To solve this problem, Linux allows administrators to create accounts with an **expiry date**. When the expiry date is reached, the account becomes disabled automatically without requiring manual intervention.
-
-- In this task, a temporary user named `anita` needed access to **App Server 3**, but the account should automatically expire on **January 28, 2024**.
 
 
----
+
+## 2.2 understanding the requirement
+
+we need to ensure three things:
+
+- a linux user named `anita` is created.
+- the account can be used during the required access period.
+- the account expires automatically on the specified date.
+
+instead of manually disabling the account later, we can configure its expiry when creating the user.
 
 <br>
-<br>
 
-# Understanding the Requirement
 
-**The system administration team needed to ensure three things:**
 
-* A Linux user named **anita** must exist on the server.
-* The account should be active immediately so the developer can log in.
-* The account must automatically expire on **2024-01-28**.
 
-Instead of relying on administrators to remember to disable the account later, Linux can enforce this rule automatically using account aging policies.
+## 2.3 creating the temporary user
 
----
-
-<br>
-<br>
-
-# Creating the Temporary User
-
-**The user account can be created using the following command:**
+run the following command:
 
 ```bash
-sudo useradd anita --expiredate 2024-01-28
+sudo useradd anita --expiredate 2026-12-01
 ```
 
-- This command creates the user and sets the expiry date in a single step.
-- Understanding each component of the command helps reveal how Linux manages account lifecycles.
+here, `sudo` runs the command with administrative privileges, and `useradd` creates the new linux user.
 
----
+`anita` is the username. linux assigns the account a numeric uid (user id), which the system uses to identify the user and associate files and processes with that account.
 
-<br>
-<br>
+the `--expiredate` option sets the date after which the account expires. the expected format is `YYYY-MM-DD`.
 
-- **`sudo`**
-  - The command begins with `sudo`, which temporarily grants **root-level privileges**.
+for example, `2026-12-01` means december 1, 2026.
 
-**User management operations modify critical system files such as:**
-
-```bash
-/etc/passwd
-/etc/shadow
-/etc/group
-```
-
-Because these files control authentication and system identity, only the root user is allowed to modify them.
-
----
+important: account expiry disables normal login access; it does not delete the user or their files. also, a new account's password and authentication settings must be configured appropriately before the user can log in.
 
 <br>
-<br>
 
-- **`useradd`**
-  - `useradd` is the standard Linux utility used to create new user accounts.
 
-**When executed, the command performs several internal operations:**
 
-1. Assigns a new **UID (User Identifier)**.
-2. Creates a **primary group** for the user.
-3. Adds the user entry into `/etc/passwd`.
-4. Creates an entry in `/etc/shadow` for password storage.
-5. Assigns default account policies.
 
-These operations register the user with the operating system.
+## 2.4 verifying the account expiry
 
----
-
-<br>
-<br>
-
-- **Username: `anita`**
-  - The argument `anita` becomes the login name of the account.
-  - Although humans identify users by name, Linux internally tracks users using numeric identifiers called **UIDs**.
-
-**Example mapping:**
-
-```bash
-anita → UID 1003
-```
-
-Files created by this user will be owned by UID 1003 even though the system displays the username.
-
----
-
-<br>
-<br>
-
-- **`--expiredate` Option**
-  - The `--expiredate` flag tells Linux to disable the account after a specific date.
-
-```bash
---expiredate 2024-01-28
-```
-
-- The date must be written in the **YYYY-MM-DD format**.
-- When the system clock reaches this date, Linux marks the account as expired.
-- Important detail: the account is **disabled, not deleted**.
-
-**This means:**
-* The user cannot log in anymore
-* The home directory still exists
-* The user's files remain untouched
-* The account entry remains in the system databases
-
-This behavior is useful for auditing and data retention purposes.
-
----
-
-<br>
-<br>
-
-# Verifying the Account Expiry
-
-After creating the account, administrators usually verify that the expiry policy has been applied correctly.
-
-**The command used for this is:**
+after creating the user, we should verify that the expiry date has been applied correctly.
 
 ```bash
 sudo chage -l anita
-
-# chage is the utility for managing user account aging policies, and the -l option lists all the policies applied to the user anita, including the account expiration date. This allows administrators to confirm that the expiry date is set as intended.
 ```
 
-**Example output:**
+`chage` manages user account aging policies, and `-l` lists the current settings without changing them.
+
+example output:
 
 ```bash
-Account expires : Jan 28, 2024
+Last password change                    : never
+Password expires                        : never
+Password inactive                       : never
+Account expires                         : Dec 01, 2026
+Minimum number of days between changes  : 0
+Maximum number of days between changes  : 99999
 ```
 
-The `chage` utility is used to manage **user account aging policies**.
-
----
+the exact output may vary between systems. the important line is `Account expires`, which confirms the configured expiry date.
 
 <br>
-<br>
 
-- **`chage` Command**
 
-The name `chage` stands for **change age**.
 
-**This command allows administrators to manage several account lifecycle settings, including:**
+## 2.5 how linux implements account expiry internally
 
-* password expiration
-* password warning period
-* account inactivity timeout
-* account expiration date
+linux stores local account expiry information in `/etc/shadow`, alongside password hashes and password aging settings. access to this file is restricted because it contains sensitive information.
 
----
-
-<br>
-<br>
-
-- **`-l` Option**
-
-The `-l` option means **list**.
-
-When used with `chage`, it displays all aging policies applied to the user account.
-
-**Example command:**
+a simplified entry looks like this:
 
 ```bash
-chage -l anita
+anita:$6$hashvalue:19720:0:99999:7::20788:
 ```
 
-This provides a quick audit view of the account configuration.
+each field is separated by a colon (`:`). the username comes first, followed by the password hash and password aging fields. the account expiry date appears in the eighth field.
 
----
+linux stores this expiry date as the number of days since january 1, 1970, known as the unix epoch.
+
+when a user attempts to log in, the system's authentication mechanisms check whether the account has expired. if the expiry date has passed, normal login is denied, but the account and its files remain on the system.
 
 <br>
-<br>
 
-# How Linux Implements Account Expiry Internally
 
-- The expiration policy is stored in the `/etc/shadow` file.
 
-- Unlike `/etc/passwd`, which contains public account information, `/etc/shadow` stores sensitive authentication data including password hashes and aging policies.
+## 2.6 account expiry vs password expiry
 
-**A typical shadow entry may look like this:**
+these two settings control different things.
+
+account expiry disables normal login access after a specified date. it is commonly used for temporary accounts.
+
+password expiry controls how long a password remains valid. depending on the authentication configuration, the user may be required to change an expired password.
+
+for example:
 
 ```bash
-anita:$6$hashvalue:19720:0:99999:7::19744:
-
-# === Breakdown ===:
-# anita          - username
-# $6$hashvalue   - password hash
-# 19720          - last password change (days since Jan 1, 1970)
-# 0              - minimum password age (days)
-# 99999          - maximum password age (days)
-# 7              - password warning period (days)
-#                - inactive account period (days)
-# 19744          - account expiration date (days since Jan 1, 1970)
+sudo chage -M 90 anita
 ```
 
-- Each field controls different aspects of password and account aging.
-
-- The expiration date is stored as the **number of days since January 1, 1970**, which is the Unix epoch used by Linux systems.
-
-- When a login attempt occurs, the authentication system checks the current system date against this stored value.
-
-- If the expiration date has passed, the login attempt is rejected.
-
----
+here, `-M 90` sets the maximum password age to 90 days. it does not set the account expiry date.
 
 <br>
-<br>
 
-# Difference Between Account Expiry and Password Expiry
 
-Many beginners confuse these two policies, but they serve different purposes.
 
-**Account Expiry**
+## 2.7 additional commands to explore
 
-* Disables the entire user account
-* Login attempts fail completely
-* Used for temporary users
-
-**Password Expiry**
-
-* Forces the user to change their password
-* The account remains active
-* Used for security compliance
-
-**Example command for password expiry:**
+create a user with a home directory and an expiry date
 
 ```bash
-chage -M 90 anita
-
-# -M specifies the maximum number of days a password is valid. After 90 days, the user will be prompted to change their password at the next login.
+sudo useradd -m devuser --expiredate 2026-12-01
 ```
 
-This forces the user to change their password every 90 days.
+`-m` creates a home directory for the user, while `--expiredate` sets the account expiry date.
 
----
-
-<br>
-<br>
-
-# Why DevOps Teams Use Expiring Accounts
-
-Automatic account expiration provides several advantages in modern infrastructure environments.
-
-- **Improved Security**: Temporary accounts automatically deactivate after the project or contract ends, preventing unauthorized access.
-
-- **Reduced Administrative Work**: Administrators do not need to manually disable accounts or track expiry dates.
-
-- **Compliance Requirements**: Many organizations follow strict security frameworks such as ISO 27001 or SOC 2. These frameworks require limiting access duration for temporary users.
-
-Automating expiration helps enforce those policies.
-
----
-
-<br>
-<br>
-
-# Additional Commands to Explore
-
-**Create a user with an expiry date and home directory:**
+change the expiry date of an existing user
 
 ```bash
-sudo useradd -m devuser --expiredate 2024-06-01
-
-# -m creates a home directory for the user, which is useful if the temporary user needs to store files or configurations during their access period.
+sudo chage -E 2026-12-10 anita
 ```
 
-**Modify the expiry date of an existing user:**
+`-E` sets a new account expiry date without recreating the user.
 
-```bash
-sudo chage -E 2024-02-10 anita
-
-# -E specifies a new account expiration date. This allows administrators to extend or shorten the access period for an existing user without needing to recreate the account.
-```
-
-**Remove the expiration date completely:**
+remove the account expiry date
 
 ```bash
 sudo chage -E -1 anita
-
-# -1 removes any expiration date, making the account active indefinitely until manually disabled or deleted.
 ```
 
-**Lock the account immediately:**
+this removes the configured expiry date. however, it does not unlock an account that has been separately locked.
+
+lock the user's password
 
 ```bash
 sudo usermod -L anita
-
-# -L locks the user account, preventing all login attempts without changing the expiration date. This is useful for emergency situations where immediate access needs to be revoked.
 ```
 
-**Unlock the account:**
+`-L` locks password-based authentication. depending on the system configuration, other authentication methods, such as ssh keys, may still work.
+
+unlock the user's password
 
 ```bash
 sudo usermod -U anita
-
-# -U unlocks a previously locked account, allowing the user to log in again if the account is still active.
 ```
 
-<br>
-<br>
+`-U` unlocks a previously locked password, but it does not remove the account expiry date.
 
-The above mentioned command will only work for system users not for LDAP users. For LDAP users, the account expiry is managed through the LDAP directory and not through local system commands.
-
----
+note: these commands manage local linux accounts. ldap accounts are generally managed through the ldap directory or the organization's identity management system.
 
 <br>
-<br>
 
-# Practical Outcome
 
-**After running the creation command:**
 
-* The user `anita` can log into the server immediately
-* The account will automatically expire on **January 28, 2024**
-* The account remains stored for auditing purposes
+## 2.8 why devops teams use expiring accounts
 
-This configuration pattern is widely used across production systems to manage temporary access safely and efficiently.
+expiring accounts help organizations manage temporary access without relying on administrators to remember when access should end. for example, if a contractor needs access for two weeks, the account can be configured to expire automatically after that period.
+
+this improves security, reduces manual work, and helps organizations enforce access management policies.
