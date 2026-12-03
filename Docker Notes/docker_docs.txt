@@ -106,3 +106,116 @@ The first use case is DevOps and CI/CD. CI/CD stands for Continuous Integration 
 The second use case is microservice architecture. In the older style, a whole application is built as one big block, so even a small change means redeploying everything. In a microservice architecture, the application is split into small, independent services. For example, an online shopping app can have separate services for the user login, product catalog, shopping cart, and payments. Docker lets us run each service in its own container, so each one is modular and can be scaled and managed independently. If the payment service gets heavy traffic during a sale, we scale only that one, and the others stay untouched.
 
 The third use case is cloud migration and hybrid environments. Cloud migration means moving applications from your own servers to a cloud provider, and on-premises means the servers that sit in your own office or data center. A hybrid environment is a mix of both. Docker containers make it much easier to move applications across different cloud providers, or between on-premises and the cloud. It is like moving to a new house, where everything is already packed in labelled boxes, so you can simply load the boxes and unpack them at the new place without rearranging everything again.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+================ ======================== ================
+Docker Day 03   |   3rd December 2026    |    Thursday    |
+================ ======================== ================
+
+===========================================================
+hardware virtualization vs operating system virtualization:
+===========================================================
+
+==========================================
+architecture of physical server (machine):
+==========================================
+
+To understand hardware virtualization, we first need to understand how physical machines are built, because everything virtualization does is based on what a physical server looks like and how it works.
+
+A physical machine, or physical server, is any computing device that has a CPU, a motherboard, storage, networking, and a power supply. These are the components that keep the machine running, which means the complete hardware is right there in front of you. If you can touch it and work on it, it is a physical machine. People use the words machine and server for it at different times. We call it a machine as long as we are just using it as a machine, but the moment it starts providing a service, it becomes a server. For example, if I configure Apache on my own computer and deploy my website on it, that computer has started doing a server's job, so from then on I would call it a server.
+
+When we talk about the architecture of a physical server, we are really talking about its design and its components. That includes the hardware infrastructure, the processing units, the storage devices, the networking equipment, and the power management devices. Servers like these are mostly found in data centers and enterprise environments, where applications and databases are deployed to serve end users. So a typical physical server has a CPU, a motherboard, RAM, ROM, storage devices, and a network interface controller, and together they make the whole system work.
+
+Now, you will not use this hardware directly. Suppose you want to serve users from this server, or host a website or an application on it. You cannot just put it straight onto the hardware. First, you need to install an operating system, which could be Linux, Windows, macOS, or something else. The operating system's job is to let you get work done on the hardware, and the kernel plays the central role here. Every instruction you give through the operating system reaches the hardware through the kernel, and the kernel makes sure the work is carried out. You already know all of this from before.
+
+So the order is this: we start with the underlying hardware, install an operating system on it, and then deploy our applications on top of that operating system. Say I want to configure Apache. I first install the Apache packages, configure them, and then host my website and serve it to end users. Because the operating system is installed directly on the hardware, with nothing in between, this kind of machine is also called a bare metal server.
+
+The application we host also needs certain things to run properly, such as binaries, libraries, and other dependencies. These must be installed on the operating system beforehand, and whenever we install a package, its dependent packages are installed along with it. In other words, we build the complete environment the application needs, with the operating system at the center and the binaries, libraries, and dependencies around it.
+
+We can also host more applications on the same machine. For instance, along with Apache, I might install MySQL for the database. But once you host multiple applications on one machine, they start consuming more resources. Every application needs memory, storage, and computing power to run, which means CPU, RAM, and disk. One application uses a modest amount, two use more, and more than two use even more. If enough resources are available, everything keeps working fine. But if the resources are limited, or you have hosted too many applications, or one application is trying to grab far more than its share, then the environment begins to run short. The other applications get affected too, and the performance of all of them starts to degrade.
+
+That is the physical server I have been using as an example for all this. And as you can probably already sense, this architecture has quite a few drawbacks and weaknesses.
+
+
+==========================================
+Problems Associated with Physical Machines
+==========================================
+
+Physical servers have always been a foundational part of IT infrastructure, and they are still used today, although their share has dropped a lot. They do have real advantages, such as reliability and good performance, because the whole machine is yours and nothing sits between your application and the hardware. But they also come with many challenges, and going through them one by one helps us understand why the industry had to move towards hardware virtualization.
+
+The first challenge is limited scalability. Scalability means the ability to increase or decrease the resources of a machine according to your need. Suppose you have hosted ten applications on a server and now you want to add a new one, or your two database applications have started needing more resources than before. You first have to check whether that much capacity is actually available. For example, if you need 32 GB of memory but the machine has only 16 GB, or you need 20 virtual CPUs and you have only 16, then you must scale up, which means adding more resources to the same machine. This is called vertical scaling, while adding more machines to share the load is called horizontal scaling. With physical machines, vertical scaling is limited, because first you have to check whether the components are even upgradable, and even if they are, they have a ceiling. A server may support 128 GB or 256 GB of RAM depending on the vendor, and beyond that you simply cannot go, just like a small bag that can only hold so much no matter how hard you push. On top of that, scaling needs downtime. You must stop your applications, shut down the machine, change the hardware, start the machine again, and then start the services. During that time your service is unavailable, and your users are affected.
+
+The second challenge is high maintenance cost. Physical servers are expensive in two ways. The upfront price of buying them is high, which is called capital expenditure or CAPEX, and the cost of running them every month is also high, which is called operational expenditure or OPEX. A physical server can cost lakhs of rupees. Now imagine you need to run a small business or a project for only one or two months. Would you really buy a machine worth lakhs for that? Probably not. And the price of the machine is only part of the story, because it also needs electricity, security, and a controlled room temperature and humidity. These machines are bulky and need a lot of power, so keeping them running and maintained is costly.
+
+The third challenge is resource wastage. Imagine you buy a server with 128 GB of RAM, but you run only two small applications on it. Those applications may need just a fraction of that memory, and the rest sits idle for no reason. You paid for the full capacity but you are using a small part of it. It is like renting a huge hall for a small family dinner, where most of the hall stays empty but you pay the full rent.
+
+The fourth challenge is no real support for multiple operating systems. You might say that we can install more than one operating system on a machine, and that is true. But the machine can run only one of them at a time. If you install both Linux and Windows, you have to choose at boot time which one to start, and you cannot run them in parallel. This setup is called dual boot. Think of a hotel room that can host either a Linux guest or a Windows guest, but never both together at the same moment. So in short, one machine runs one operating system at a time.
+
+The fifth challenge is limited disaster recovery. Disaster recovery means the ability to get your system and data back if something unexpected happens, such as a fire, a flood, or a serious hardware failure. With physical machines, setting up disaster recovery is difficult, and the options available are limited. If the machine is destroyed, rebuilding it means buying hardware, installing everything again, and restoring data, which takes a lot of time.
+
+The sixth challenge is the space requirement. Physical machines are bulky, so you need a building or a room to keep them. And it is not just the servers. You also need air conditioners to control temperature and humidity, a proper power supply, and a UPS, which is a battery backup that keeps the servers running for some time if the electricity goes off. All of this together needs a lot of space just to run and maintain a server.
+
+The seventh challenge is high energy consumption. As I mentioned, these machines need many supporting things. The servers themselves draw a lot of power, and the cooling systems that keep the environment suitable draw even more. So the electricity consumption becomes very high.
+
+The eighth challenge is long deployment time. Let us say you want to host a website with Apache. First, you must have a physical server, which itself may take time to arrive. Then you install an operating system, then install the Apache packages, then change the configuration files, restart the services, and finally host your application or website. This whole procedure can take several hours. It also needs manpower, meaning people have to spend their time on it, so both the effort and the waiting time increase.
+
+The ninth challenge is low flexibility. When the need changes, you can scale the machine neither vertically nor horizontally in an easy way, because you have only that one machine and you must work with whatever it has. You cannot quickly reshape it according to the situation.
+
+The tenth challenge is obsolete hardware. After some years, hardware becomes old, and when something breaks, you may find that the replacement part is no longer even available in the market. Old hardware is a constant risk with physical servers.
+
+The eleventh challenge is vendor lock-in. A vendor, meaning the company that sells you the server, usually provides support for only two or three years. After that, you have to take an AMC, an Annual Maintenance Contract, which is a paid yearly agreement for repair and support. Even then, there is no guarantee that if a component fails, the vendor will be able to supply it. You become dependent on that one vendor, because the hardware is tied to their parts and their support, and it is hard to move away. This situation is what we call vendor lock-in.
+
+The last challenge we will mention is backup and recovery. Setting up backup and recovery is more complex for physical machines compared to virtual machines. Taking a backup of a whole physical server and restoring it on different hardware is not simple. There can also be many other smaller challenges, but these are the main ones.
+
+Because of all these reasons, the industry had to shift towards virtualization.
+
+
+
+
+
+=====================================================================
+Solution: Hardware Virtualization (Hyper-Visor Based Virtualization):
+=====================================================================
+
+
+So what is virtualization? It simply means creating a virtual, software-made version of something that is physically real. Virtualization comes in two types, hardware virtualization and operating system virtualization. Right now we are talking about hardware virtualization. People also call it plain virtualization, or hypervisor-based virtualization, and the machines we create with it are called virtual machines, or VMs.
+
+In hardware virtualization, we create virtual machines on top of one physical machine. Each virtual machine runs a complete operating system of its own and provides services just like a normal computer would. The difference is that the hardware components it uses are virtual. The CPU, memory, and storage that the physical machine has are first virtualized, which means they are divided and presented as separate, software-made pieces, and then those virtual pieces are used to build virtual machines. On each of these virtual machines we deploy a full operating system, and on that operating system we host our applications. A simple way to picture this is a big apartment building. The physical server is the whole building, and each virtual machine is one flat. Every family in a flat lives privately, with its own door and its own lock, but they all share the same building, the same foundation, and the same electricity connection.
+
+Now the important question is how this works. The key tool here is the hypervisor. A hypervisor is a piece of software that sits on top of the hardware, or on top of the host operating system, and its job is to virtualize the hardware resources and hand them out to the virtual machines. It is like the building manager who decides how the building's space is divided into flats and who gets which flat. Let us take an example with memory. Suppose your physical machine has 24 GB of RAM. Some of it will be used by the host operating system itself, say 4 GB. That leaves 20 GB. The hypervisor can virtualize this remaining 20 GB in such a way that you can use it as four virtual machines of 5 GB each, or as ten virtual machines of 2 GB each, or any other combination you need. The same thing happens with CPU and storage. The hypervisor divides the real resources into virtual ones, and then we create and configure virtual machines using them.
+
+================================================
+Hypervisors are of two types, Type 1 and Type 2.
+================================================
+
+A Type 1 hypervisor is also called a bare metal hypervisor, because it sits directly on the hardware with no operating system underneath it. Examples are VMware ESXi, Microsoft Hyper-V, and Xen. This type usually comes along with the server's firmware, which is the basic built-in software of the hardware, so on many servers you will find it already deployed, or you can also install it separately yourself. Since there is no extra operating system in between, it is faster and is mostly used in data centers and enterprise environments.
+
+A Type 2 hypervisor is also called a hosted hypervisor. It is basically a normal software that you install manually on top of a host operating system, just like you install any other application. Examples are Oracle VirtualBox and VMware Workstation. These are what people commonly use on their laptops and desktops for practice and testing.
+
+To understand this properly, let us walk through the picture in words, using a Type 2 hypervisor as the example. We begin with a physical machine or a physical server. Inside it we have the hardware resources, such as the motherboard, CPU, ROM, RAM, storage, and network interface controllers. To be able to use all this hardware, we first install a host operating system, which could be Linux, Windows, or macOS. It is called the host operating system because it is the one installed directly on the physical machine, and it hosts everything else above it.
+
+On top of this host operating system, we install a hypervisor, say Oracle VirtualBox or VMware Workstation. This hypervisor is the tool we use to virtualize the available hardware resources. Using some of those virtualized resources, we create a virtual machine, which we can call VM1, and on this VM1 we install Linux. This Linux is called the guest operating system, because it belongs to the virtual machine and is not installed directly on the physical machine. It is like a guest staying in a flat of your building, as opposed to the owner who has the main house. On this guest operating system we host an application. Say I install Apache and deploy my website on it.
+
+In the same way, we can create a second virtual machine, VM2, and this time install Windows 11 as its guest operating system, and then install MySQL on it and use it as a database server. So the order is physical machine at the bottom, then the host operating system, then the hypervisor, then the virtual machines, then the guest operating systems inside them, and finally the applications.
+
+If you notice, the applications are the same ones that we earlier deployed directly on a physical machine. The only difference is that this time we did not deploy them directly on the host operating system. Instead, we used a hypervisor to create virtual machines, installed guest operating systems in them, and deployed the applications inside those. And notice one more thing. Linux and Windows are now running at the same time on a single physical machine, which was impossible earlier, where we could only boot one of them at a time. Because a hypervisor tool is required to do all this, we call it hardware virtualization or hypervisor-based virtualization.
+
+Now let us look at the benefits, and the good news is that they are simply the answers to the drawbacks of physical machines.
+
+Earlier we had limited scalability, but now we get flexible scalability. We can easily increase or decrease the resources of a virtual machine, for example giving it more RAM when needed, without buying new hardware. The maintenance cost goes down, because we are running multiple operating systems on the same hardware instead of buying a separate machine for each one. Resource wastage reduces, because we allocate to every virtual machine only as much as its application needs, so a big server is no longer sitting mostly idle for two small applications. We can now run multiple operating systems together, as we saw with Linux and Windows in the example.
+
+Disaster recovery becomes easier to set up, because we can take backups directly from the hypervisor. We can also take snapshots, which means saving the exact state of a virtual machine at a particular moment, like taking a photograph of it, so that if something goes wrong later, we can go back to that saved state quickly. The space requirement also reduces, because multiple machines run on the same hardware, and that hardware may even be kept in some other place, so we may not need much space of our own at all, and we do not need to shift anything around. Energy consumption goes down, since one powerful machine consumes far less than many separate machines with their own cooling and power needs. Deployment time becomes shorter, because creating a virtual machine is much faster than buying, installing, and setting up a new physical server. The flexibility problem is removed too.
+
+Think about running ten separate physical machines. You would face all the hardware-related challenges ten times over. Now, instead, we set up one big machine and run ten virtual machines on it, so those hardware challenges appear only once. Backup and recovery also become easier to maintain compared to physical machines. These are the benefits of using hardware virtualization.
