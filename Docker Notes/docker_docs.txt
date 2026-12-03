@@ -1,0 +1,45 @@
+================ ======================== ================
+Docker Day 01   |   1st December 2026    |   Tuesday      |
+================ ======================== ================
+
+Docker is a platform that makes it much simpler to create, deploy, and manage applications using container technology. A container lets a developer or an IT professional package the application code together with everything it depends on, all inside one consistent environment. Because of that, the application runs reliably no matter where you move it.
+
+To see why this matters, think about what an application needs to run in a normal setup, without any containers. First, it needs a running operating system, of course. Then it needs certain tools and dependencies, and without them the application may simply not work. Sometimes it even needs a fixed version of a particular dependency, and a slightly newer or older version, whether minor or major, can break it. Containerization follows the same idea, except that everything is built on top of the main operating system. A small, separate environment is created that fulfills the application's requirements, whether that is the operating system layer, specific dependencies, or tools.
+
+So why was Docker created in the first place? Before Docker, developers and operations teams struggled to manage applications across different environments. An application does not stay in one place. It is first developed in a development environment, then handed over to a test environment where QA and testers check it, and finally it reaches the production server. The problem is that we cannot assume these environments are identical. The machines may be different, the resources may be different, the dependency versions may vary, the tools may not match, and even the hardware can be different. The team had to make sure the test environment had exactly what the development environment had, and if even one thing was missing or different, the application could fail or behave strangely. This was a compatibility problem that troubled both developers and operations teams, and Docker was created to solve it.
+
+Now a little history. Docker was created in 2010 by Solomon Hykes as part of a project called dotCloud, which was a PaaS provider. The idea was to make deploying applications easier by using lightweight containers. It was officially released as an open-source project in March 2013 at PyCon. In the beginning it used Linux Containers, or LXC, as its underlying technology, which allowed developers to pack an application and its dependencies into standardized units called containers. The main goal was to make creating, deploying, and running applications easier by wrapping everything into one portable container.
+
+Later in 2013, the dotCloud company renamed itself Docker Inc. to show that its whole focus was now on Docker container technology. Docker quickly gained attention and became popular because it was simple, efficient, and able to solve long-standing problems in application deployment and scalability. In the same year came Docker Hub, a registry service where people could publicly share the Docker images they had created. This was an important step in making containers widely available and reusable.
+
+Around 2014, the idea of standardization came into the picture. Think of it this way: one meter equals 100 centimeters, and that is true in India, in Pakistan, and in America. When there was no such standard, different countries faced many problems, so it is necessary to standardize things so that everything stays uniform across the globe. In the same way, as Docker became widely used, the Docker team defined standards, and in 2015 the Open Container Initiative was formed to set open standards for container formats and runtimes. Once this standardization was in place, companies began to adopt Docker for their development and production workloads.
+
+During 2014 and 2015, Docker introduced Docker Engine as its core component for running containers. In 2015 it released Docker Swarm, which gave native clustering and orchestration, so users could manage a whole cluster of Docker engines as if it were a single unit. Around the same time, Kubernetes, which was originally developed by Google, started to rise as a container orchestration platform and slowly overshadowed Swarm. Kubernetes became the dominant orchestration tool, while Docker continued to be the most popular container runtime. Docker Compose also appeared in this period, as a tool for defining and running applications made of multiple containers, which made them easier to manage using simple configuration files.
+
+In 2016 Docker became available for Windows and Mac, and in 2017 a partnership with Microsoft brought Docker to Windows Server and made Windows containers possible. Then in 2020, Docker's enterprise business, including Docker Enterprise, which was formerly linked with Docker Swarm and Docker EE, was sold to Mirantis, a cloud solutions company. After that, Docker refocused on providing Docker Desktop and Docker Hub for developers.
+
+Today the company concentrates on Docker Desktop, Docker Hub, and improving the developer experience with tools like Docker Compose and Docker Buildx. Docker remains a central part of the container ecosystem, though it is often used together with Kubernetes to orchestrate and manage containers at scale.
+
+
+
+
+========================
+Key Components of Docker
+========================
+
+There are many components in Docker, but the important ones to start with are the Docker container, Docker image, Docker Engine, Dockerfile, Docker Hub, and Docker volume.
+
+A Docker container is the core part of Docker. It provides an isolated environment where an application can run independently on the same host, which avoids conflicts between different applications. Containers are lightweight, portable, and easy to maintain. Basically, a container is a running instance of an image. Imagine you have a Python application. The Docker image is the blueprint or template holding everything your application needs, such as the Python code and libraries, and the container is the actual running application created from that image. In simple words, an image is like a cake recipe and the container is the actual cake made from that recipe.
+
+Docker images are read-only templates that contain the application code and all its dependencies, and when an image is run, it becomes a container. They are only used to build containers and cannot be changed directly. An image is built from a Dockerfile, which holds a series of instructions for preparing the application's environment, or it can be downloaded from a registry like Docker Hub. You can compare it to the ISO file we put on a pen drive to make it bootable. When we install from that ISO on a machine, the operating system gets built from it, just like a container gets built from an image.
+
+A Dockerfile is a kind of script containing a set of instructions on how to build a Docker image. It tells Docker which base image to use, which dependencies to include, and how to configure the application inside the container.
+
+Docker Engine is the underlying technology that powers Docker. It includes the Docker daemon, which manages containers on a system, and the Docker CLI, which lets users interact with Docker. The engine is responsible for managing both images and containers, and the daemon and the CLI talk to each other through a REST API.
+
+Docker Hub is the official public registry where Docker images are stored and shared. Developers can upload their own custom-built images and share them publicly, and they can also download images that others have made. This makes sharing and reusing containers very easy. Registries can be either public or private.
+
+Docker volumes are a persistent storage solution that lets you store and manage a container's data outside its own file system. That means the data stays safe even if the container is stopped or deleted. Volumes are managed by Docker and are a good choice for data generated and used by containers, because they can easily be shared among containers and do not depend on the container's lifecycle.
+
+Finally, putting it all together, the full list of Docker components includes the Docker client, Docker daemon, Docker Engine, Docker volume, Docker network, Dockerfile, Docker images, Docker plugins, Docker containers, Docker registry, and Docker host.
+
