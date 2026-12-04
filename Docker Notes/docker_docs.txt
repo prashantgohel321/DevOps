@@ -219,3 +219,47 @@ Earlier we had limited scalability, but now we get flexible scalability. We can 
 Disaster recovery becomes easier to set up, because we can take backups directly from the hypervisor. We can also take snapshots, which means saving the exact state of a virtual machine at a particular moment, like taking a photograph of it, so that if something goes wrong later, we can go back to that saved state quickly. The space requirement also reduces, because multiple machines run on the same hardware, and that hardware may even be kept in some other place, so we may not need much space of our own at all, and we do not need to shift anything around. Energy consumption goes down, since one powerful machine consumes far less than many separate machines with their own cooling and power needs. Deployment time becomes shorter, because creating a virtual machine is much faster than buying, installing, and setting up a new physical server. The flexibility problem is removed too.
 
 Think about running ten separate physical machines. You would face all the hardware-related challenges ten times over. Now, instead, we set up one big machine and run ten virtual machines on it, so those hardware challenges appear only once. Backup and recovery also become easier to maintain compared to physical machines. These are the benefits of using hardware virtualization.
+
+
+
+
+
+
+
+
+
+
+
+================ ======================== ================
+Docker Day 04   |   4th December 2026    |    Friday      |
+================ ======================== ================
+
+=======================================================================
+Problems with Hardware Virtualization (Hypervisor Based Virtualization)
+=======================================================================
+
+Hardware virtualization solved many problems of physical servers, but it is not perfect. It brings a set of drawbacks of its own, and understanding them is important, because they are exactly the reasons the industry later moved towards containers.
+
+The first problem is performance overhead. Overhead simply means the extra work or extra cost that comes with using something. With virtualization, we introduced one more layer between the hardware and the applications. The application is no longer running directly on the physical hardware, because a hypervisor now sits in the middle. That hypervisor is a piece of software, and like any software it also needs resources to run, such as CPU and memory. So some part of the machine's power is spent on the virtualization layer itself, and the performance of the application can drop a little. It is like taking a taxi through a middleman. If you book a cab through an agent, the agent adds one more step and one more commission, while driving your own car directly to the destination is simpler and faster.
+
+The second problem is resource contention. Contention means several parties competing for the same limited thing. When we run multiple virtual machines on one physical machine, all of them share the same hardware underneath. Now suppose one virtual machine is running a heavy application that needs a lot of resources. That virtual machine will start using more CPU, more memory, and more input and output, which means more reading and writing on the disk and network. This can create a performance bottleneck, which is a point where everything slows down because one part cannot keep up with the demand. And since the resources are shared, the other virtual machines running on the same hardware also get affected, even if they are doing nothing heavy. To understand this, imagine a single glass of water that two people are drinking from through two straws. If one person starts pulling very hard, he drinks most of the water, and since the water is limited, the second person gets very little, even though he did nothing wrong.
+
+The third problem is complex management. When the number of virtual machines becomes large, managing all of their storage, networking, and other configurations becomes complicated. You need specialized tools and skills to handle it, so the administrative burden, meaning the load of management work on the admins, increases. It is similar to managing one house versus managing a huge apartment complex with hundreds of flats. Each flat has its own meter, its own plumbing, and its own problems, and you need a proper system and trained people to look after all of them.
+
+The fourth problem is security risk. The hypervisor is the foundation on which all the virtual machines stand. If there is a vulnerability in the hypervisor, which is a weakness or bug that can be exploited, an attacker may use it to break into the virtual machines, steal data, or tamper with it. So the security risk always exists as long as such weaknesses exist in the hypervisor. Think of the main gate of a housing society. If the main gate itself has a faulty lock, then a thief who gets through it can reach every flat inside.
+
+The fifth problem is licensing and cost. Many virtualization tools need a license, which is a paid permission to use the software. Nowadays several of them are available for free, for example you can use Oracle VirtualBox, and VMware can also be used for free in some forms. But in general, when you want to use this concept at the industry level, in a production environment where real users depend on it, you usually have to buy a license, and that means paying additional charges.
+
+The sixth problem is backup and recovery. Setting up backup and recovery is certainly easier than with physical servers, but when you are running a large number of machines, you may need additional tools for it, and the task can become challenging. You have to plan carefully for backups and also take care of data consistency, meaning the data should be saved in a correct and complete state, not half-written. The same care is required at the time of restoration. If the number of virtual machines running on your hardware is high, all of this becomes harder.
+
+The seventh problem is hardware compatibility. Some virtualization platforms do not support every kind of hardware. Because of that, your ability to virtualize becomes limited, and you may not be able to use virtual machines for all your applications. It is like a mobile charger that fits only certain phones. If your device is not on the supported list, you simply cannot use it with that platform.
+
+The eighth problem is the single point of failure, and this is a big one. A single point of failure means one component whose failure brings down the whole system. All your virtual machines are running on one and the same physical hardware. So if something goes wrong with that hardware, for example the memory crashes, the motherboard burns, the CPU develops a problem, the power goes off, or there is a network issue, then all the virtual machines feel the impact. If the physical server fails, every virtual machine running on it goes down together, and if you do not have a high availability solution, which is a setup with a standby or backup system that takes over automatically, you can face serious trouble. It is like keeping all your eggs in one basket. If the basket falls, every single egg breaks.
+
+The ninth problem is hypervisor overhead and maintenance. You must update your hypervisor regularly, fix bugs, and address security vulnerabilities. If you do not, your virtual machines may get compromised and you may face downtime. So the hypervisor itself becomes one more thing that needs constant care.
+
+The tenth problem is that scalability is limited. Scalability is certainly much better than with physical machines, but it is still not unlimited. As the number of virtual machines increases, resource utilization increases, and performance starts to degrade. So this needs careful planning. You must decide how much each application really needs and allocate only that amount, so that the remaining resources can be used for other applications. If you hand out resources carelessly, you will run out of them sooner than you expect.
+
+The eleventh problem is latency in real-time applications. Latency means the delay between a request and its response. Real-time applications, such as live trading or voice calls, are very sensitive to even small delays. Virtualization does not work exactly the way a bare metal machine does, because of the extra layer in between. Of course, as technology has advanced, virtual machines now give quite good performance. But if you host the same application with the same resources once on a physical machine and once on a virtual machine, you will clearly notice a latency difference, and the physical machine environment will perform better.
+
+The last problem is the need for skilled people. To manage virtual machines, you need people who are skilled and knowledgeable. In virtualized environments, you need specialized expertise in hypervisors, networking, and storage. And as technology keeps evolving, these people also have to keep upgrading their skills regularly.
