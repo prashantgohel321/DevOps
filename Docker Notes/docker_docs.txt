@@ -322,3 +322,48 @@ Management complexity is higher in hardware virtualization. You have to manage t
 Finally, the examples. For hardware virtualization we use tools like VMware, Hyper-V, and KVM. For operating system virtualization we use Docker, Linux containers, and Podman.
 
 So these are the basic differences between virtual machines and containers. I hope this makes clear why we had to move first from bare metal machines to hardware virtualization, and then from hardware virtualization to operating system virtualization, which is containerization.
+
+
+================
+Docker vs Podman
+================
+
+Docker and Podman are two container engines, which means two tools that do the same basic job of building and running containers. They are very similar from the outside but quite different on the inside, so let us compare them feature by feature.
+
+We begin with architecture, which is the biggest difference. Docker works on a daemon-based architecture. A daemon is a program that keeps running in the background all the time and does the real work, while you, the user, only send it commands. So with Docker there is one central daemon, and every container is created and controlled through it. Podman is daemonless, which means there is no central background program at all. When you run a container, it simply starts as an ordinary process on the system. A good way to picture this is a restaurant. Docker is like a restaurant with one head chef, the daemon, in the kitchen, and every order must pass through him. Podman is like a food court, where every stall cooks its own order directly and there is no single head chef that everything depends on.
+
+The next point is rootless mode, which is related to privileges. The root user is the all-powerful administrator account of a Linux system, so a program running as root can do almost anything. Podman works in rootless mode, meaning a normal user can run containers without needing root powers. Docker traditionally worked in rootful mode, and although it has recently started supporting rootless mode too, the Docker daemon runs with root privileges by default. This matters for security, because a program with root powers can do far more damage if something goes wrong or if it gets attacked.
+
+When it comes to compatibility with the Docker CLI, which is the command line interface where we type our commands, Podman supports the Docker CLI too. We only need to set an alias, which is a shortcut name, so that docker means podman. After that we can run all the same commands we normally use with Docker, such as docker run, and Podman will carry them out. In the case of Docker itself, we naturally get native Docker CLI support.
+
+Container lifecycle and management is where the daemon difference shows up clearly. In Podman, every container runs as a separate process on the system, and that process can be managed by systemd, which is the service manager of modern Linux that starts, stops, and supervises services. In Docker, containers are managed by the Docker daemon. So all containers run under the control of the daemon, and not under systemd. Because of this, Podman lets us manage individual containers directly, while in Docker the daemon manages all the containers together. This also affects resource management. In Podman, each container process stays isolated and is managed independently. In Docker, the resource constraints, which are the limits you put on CPU or memory for a container, are applied by the daemon, and that service is the one controlling the containers, their isolation, and the rest.
+
+Now Kubernetes compatibility. Kubernetes is the orchestration platform that manages containers at large scale, and it describes everything in YAML files, which are simple text files that define what you want. Podman can generate Kubernetes YAML from the containers you are running, using a command like podman generate kube, so we can export that YAML and use it in Kubernetes. Docker supports Kubernetes as well, by default, along with some additional tools.
+
+On systemd integration, Podman integrates easily with systemd for running containers as services, for instance to make a container start automatically when the server boots. Docker has more limited integration, but if you need custom configurations, you can still do them.
+
+Networking is different too. Podman uses the Container Network Interface, or CNI, which is a plugin standard that decides how containers connect to networks. Newer Podman versions use their own newer networking component, but the idea is the same. Docker comes with built-in networking, and we can use network types like bridge and overlay. A bridge network connects containers on the same machine, while an overlay network connects containers spread across several machines.
+
+For Docker Swarm, which is Docker's own tool for orchestration, Podman provides no support at all, while with Docker we can use Swarm for orchestration.
+
+Regarding installation size, Podman is lighter and needs only a few dependencies. Docker is generally heavier, because the daemon is included in its architecture.
+
+For volume management, Podman is compatible with Docker volumes and supports named volumes, and Docker supports the standard Docker volumes. A volume, as we learned, is the place where container data is stored outside the container so it survives deletion, and a named volume is simply one that you give a name, so that you can reuse it easily.
+
+For image management, both rely on OCI, the Open Container Initiative. As we saw earlier, it is a standard created by several companies together, just like open source, to define how container formats should work so that tools remain compatible. Because of this, Podman can use OCI-compatible images and all the images from Docker Hub. Docker uses Docker Hub by default and can also use OCI-compatible images. So in this area, the two are very similar.
+
+On security, Podman does not need a daemon, and each container runs as a process under the user account which started it. Docker has the Docker daemon, which usually runs with root privileges, and this adds an extra potential security risk. If the daemon is compromised, the attacker may get root-level access. It is like a building where there is one master key kept with one person. If that key is stolen, every door opens, while in a setup where each person holds only their own key, the damage of one loss is limited.
+
+For CRI-O integration, Podman is supported with CRI-O. CRI-O is a lightweight container runtime made specifically for Kubernetes, and this support is what makes Podman Kubernetes-friendly. Docker has no native support for CRI-O, because its primary focus is on the Docker runtime.
+
+For Docker Compose, which is the tool for running multi-container applications from one file, Podman does not support it directly. Instead, Podman Compose, an alternative to Docker Compose, is preferred. Docker fully supports Docker Compose.
+
+For image building, Podman uses a tool called Buildah to build images, though Podman itself can also build them. Docker natively uses the docker build command to create images.
+
+Regarding performance, Podman is generally better, because it needs fewer resources, as there is no daemon. Docker also gives good performance, but it consumes slightly more resources compared to Podman, and the memory usage is higher because of the daemon.
+
+On ease of use, the learning curve of Podman is gentle for beginners, because it is a daemonless model. But compared with Docker, Docker is easier overall, because its documentation and usage material are available in far greater quantity. Suppose half of the beginners are told to learn Podman and the other half to learn Docker. When they search on the internet, those learning Docker will find much more documentation, tutorials, and answers than those learning Podman. So Docker is easier to learn mainly because of its larger reach and community.
+
+Finally, on licensing, Podman is licensed under Apache 2.0. Docker is available as the Docker Community Edition, which is open source, while the Enterprise Edition is commercial.
+
+So we have compared how similar and how different Docker and Podman are. Both do the same core job and can use the same images, but Podman is daemonless, rootless by design, and lighter, while Docker has a larger community, better documentation, and full support for tools like Swarm and Compose. For a beginner starting out with containers, Docker is the better one to learn first, and that is exactly what we will do in this series.
