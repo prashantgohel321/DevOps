@@ -248,6 +248,17 @@ terraform providers schema -json | jq -r '.provider_schemas[].resource_schemas |
 
 <summary>Output</summary>
 
+<img width="397" height="222" alt="image" src="https://github.com/user-attachments/assets/63282447-68e4-4a5f-ab73-1acbf81bcab5" />
+
+<img width="593" height="380" alt="image" src="https://github.com/user-attachments/assets/8a2d1a93-0c4b-4859-8dd1-6bd474f33f08" />
+
+<img width="466" height="217" alt="image" src="https://github.com/user-attachments/assets/8375d5ba-375f-4379-b3a4-a574f01128f7" />
+
+<img width="623" height="522" alt="image" src="https://github.com/user-attachments/assets/6bb44f7f-8f48-4906-9cc6-3b8d4ecdf826" />
+
+<img width="562" height="485" alt="image" src="https://github.com/user-attachments/assets/8a2d87e5-fd9e-494a-8d28-5c1f96fe9eeb" />
+
+
 ```bash
 bob@iac-server ~/terraform via 💠 default ➜  terraform providers schema -json | jq -r '.provider_schemas[].resource_schemas | keys[]' | grep -i s3
 aws_datasync_location_s3
